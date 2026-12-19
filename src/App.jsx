@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { GITHUB_URL, REPO_URL, STORAGE_KEY } from "./config/constants";
+import { downloadCsv } from "./utils/exportCsv";
 const SEED = [
   { id: 1, user: "Madhu", offer: "Calculator", want: "Headphones" },
   { id: 2, user: "Hemanth", offer: "Headphones", want: "Lab Coat" },
@@ -15,7 +16,7 @@ export default function App() {
   const add = (e) => {
     e.preventDefault(); if (!user.trim() || !offer.trim() || !want.trim()) return;
     setItems([...items, { id: Date.now(), user: user.trim(), offer: offer.trim(), want: want.trim() }]);
-    setUser(""); setOffer(""); setWant("");
+    setUser(""); setOffer(""); setWant(""); setLocked(false);
   };
   let cycle = null;
   for (const a of items) {
@@ -25,16 +26,16 @@ export default function App() {
     if (c && c.want.toLowerCase() === a.offer.toLowerCase() && c.id !== a.id && c.id !== b.id) { cycle = [a, b, c]; break; }
   }
   return (<div className="wrap">
-    <header className="between"><div className="row"><div className="logo">SC</div><div><h1 style={{margin:0}}>SwapCircle</h1><div className="muted">Three-Way Item Exchange</div></div></div>
-      <div className="row"><button className="btn" onClick={()=>{setItems(SEED);setLocked(false);}}>Reset</button><a className="btn primary" href={REPO_URL} target="_blank" rel="noreferrer">GitHub ?</a></div></header>
-    {cycle && <div className="card between"><div><strong>3-Way Cycle Detected!</strong><div className="muted">{cycle.map((x)=>`${x.user} (${x.offer})`).join(" ? ")} ? {cycle[0].user}</div></div><button className="btn primary" onClick={()=>setLocked(true)}>{locked?"Exchange Locked ?":"Lock Exchange"}</button></div>}
-    <form className="card row" onSubmit={add}>
+    <header className="header"><div className="brand"><div className="logo">SC</div><div><h1>SwapCircle</h1><div className="muted">Three-Way Item Exchange &amp; Cycle Lock Engine</div></div></div>
+      <div className="row"><button className="btn" onClick={()=>downloadCsv("swapcircle.csv", items)}>Export CSV</button><button className="btn" onClick={()=>{setItems(SEED);setLocked(false);}}>Reset</button><a className="btn primary" href={REPO_URL} target="_blank" rel="noreferrer">GitHub ?</a></div></header>
+    {cycle && <div className="toast"><div><strong>3-Way Exchange Cycle Detected!</strong><div className="muted">{cycle.map((x)=>`${x.user} (${x.offer})`).join(" ? ")} ? {cycle[0].user}</div></div><button className="btn primary" onClick={()=>setLocked(true)}>{locked?"Locked ?":"Lock Cycle"}</button></div>}
+    <form className="card" onSubmit={add}><h3>Post Offered &amp; Wanted Item</h3><div className="grid">
       <input className="input" placeholder="Your name" value={user} onChange={(e)=>setUser(e.target.value)} />
       <input className="input" placeholder="Offering" value={offer} onChange={(e)=>setOffer(e.target.value)} />
       <input className="input" placeholder="Wanting" value={want} onChange={(e)=>setWant(e.target.value)} />
-      <button className="btn primary" type="submit">+ Post Listing</button>
-    </form>
-    <section className="grid">{items.map((x)=>(<div key={x.id} className="card"><strong>{x.user}</strong><div className="muted">Offers: {x.offer}</div><div className="muted">Wants: {x.want}</div></div>))}</section>
-    <footer className="footer between"><span>SwapCircle ? SHORE 5th Edition</span><a href={GITHUB_URL} target="_blank" rel="noreferrer">{GITHUB_URL}</a></footer>
+      <button className="btn primary" type="submit">+ Add Listing</button>
+    </div></form>
+    <section className="grid">{items.map((x)=>(<div key={x.id} className="card" style={{marginTop:0}}><h3>{x.user}</h3><div className="muted">Offers: <strong>{x.offer}</strong></div><div className="muted">Wants: <strong>{x.want}</strong></div></div>))}</section>
+    <footer className="footer"><span>SwapCircle ? SHORE 5th Edition</span><a href={GITHUB_URL} target="_blank" rel="noreferrer">{GITHUB_URL}</a></footer>
   </div>);
 }
