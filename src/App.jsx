@@ -23,39 +23,36 @@ export default function App() {
     }
     return out;
   }, [items]);
-  const reserve = (ids) => setItems(items.map((x)=>ids.includes(x.id)?{...x,status:"reserved"}:x));
-  const toggleAccept = (ids, id) => setItems(items.map((x)=>{
-    if (x.id!==id) return x;
-    const nextAcc = !x.accepted;
-    return { ...x, accepted: nextAcc, status: x.status==="open" ? "reserved" : x.status };
-  }));
-  const complete = (ids) => setItems(items.map((x)=>ids.includes(x.id && x.status==="reserved")?{...x,status:"completed"}:x));
-  const cancel = (ids) => setItems(items.map((x)=>ids.includes(x.id)?{...x,status:"open",accepted:false}:x));
+  const reserveCircle = (ids) => setItems(items.map((x)=>ids.includes(x.id)?{...x,status:"reserved"}:x));
+  const toggleAccept = (id) => setItems(items.map((x)=>x.id===id?{...x,accepted:!x.accepted}:x));
+  const completeCircle = (ids) => setItems(items.map((x)=>ids.includes(x.id)?{...x,status:"completed"}:x));
+  const cancelCircle = (ids) => setItems(items.map((x)=>ids.includes(x.id)?{...x,status:"open",accepted:false}:x));
   return (<div className="wrap">
-    <header className="header"><div className="brand"><div className="logo">SC</div><div><h1>SwapCircle</h1><div className="muted">3-Way Matches · Auto-Reserve on Accept &amp; Reserved Completion</div></div></div>
+    <header className="header"><div className="brand"><div className="logo">SC</div><div><h1>SwapCircle</h1><div className="muted">Three-Way Item Exchange · Match, 3-User Accept &amp; Reserve</div></div></div>
       <div className="row"><button className="btn" onClick={()=>downloadCsv("swapcircle.csv", items)}>Export CSV</button><a className="btn primary" href={REPO_URL} target="_blank" rel="noreferrer">GitHub ↗</a></div></header>
-    <form className="card" onSubmit={add}><h3>List Exchange Item</h3><div className="grid">
-      <input className="input" placeholder="User" value={user} onChange={(e)=>setUser(e.target.value)} />
-      <input className="input" placeholder="Offers" value={offers} onChange={(e)=>setOffers(e.target.value)} />
-      <input className="input" placeholder="Wants" value={wants} onChange={(e)=>setWants(e.target.value)} />
+    <form className="card" onSubmit={add}><h3>List Item &amp; Wanted Item</h3><div className="grid">
+      <input className="input" placeholder="User name" value={user} onChange={(e)=>setUser(e.target.value)} />
+      <input className="input" placeholder="Offering item" value={offers} onChange={(e)=>setOffers(e.target.value)} />
+      <input className="input" placeholder="Wanted item" value={wants} onChange={(e)=>setWants(e.target.value)} />
       <button className="btn primary" type="submit">+ List</button>
     </div></form>
-    <div className="card"><h3>3-Way Circles</h3>{circles.map((c)=>{
-      const ids = c.members.map((m)=>m.id);
-      const curMembers = c.members.map((m)=>items.find((x)=>x.id===m.id)).filter(Boolean);
-      const allReserved = curMembers.every((m)=>m.status==="reserved" || m.status==="completed");
-      const allAccepted = curMembers.every((m)=>m.accepted);
-      return (<div key={c.key} className="item">
-        <div className="between"><strong>{curMembers.map((m)=>m.user).join(" → ")} → {curMembers[0]?.user}</strong>
-          <div className="row">
-            <button className="btn" onClick={()=>reserve(ids)}>Reserve</button>
-            <button className="btn primary" disabled={!(allAccepted && allReserved)} onClick={()=>complete(ids)}>Complete</button>
-            <button className="btn danger" onClick={()=>cancel(ids)}>Cancel</button>
-          </div></div>
-        <div className="row" style={{marginTop:8}}>{curMembers.map((m)=><button key={m.id} className={"btn " + (m.accepted?"ok":"")} onClick={()=>toggleAccept(ids,m.id)}>{m.user}: {m.accepted?"Accepted ✓":"Accept & Reserve"}</button>)}</div>
-      </div>);
-    })}</div>
-    <div className="card"><h3>Listings</h3>{items.map((x)=><div key={x.id} className="item between"><div><strong>{x.user}</strong> offers <em>{x.offers}</em> · wants <em>{x.wants}</em> <span className="pill">{x.status.toUpperCase()}</span></div></div>)}</div>
+    <div className="card"><h3>3-Way Exchange Circles</h3>
+      {circles.length===0 ? <div className="muted">Add matching A→B→C→A items to form a circle.</div> : circles.map((c)=>{
+        const ids = c.members.map((m)=>m.id);
+        const allAccepted = c.members.every((m)=>items.find((x)=>x.id===m.id)?.accepted);
+        return (<div key={c.key} className="item">
+          <div className="between"><strong>{c.members.map((m)=>m.user).join(" → ")} → {c.members[0].user}</strong>
+            <div className="row">
+              <button className="btn" onClick={()=>reserveCircle(ids)}>Reserve Items</button>
+              <button className="btn primary" disabled={!allAccepted} onClick={()=>completeCircle(ids)}>Complete Exchange</button>
+              <button className="btn danger" onClick={()=>cancelCircle(ids)}>Cancel</button>
+            </div></div>
+          <div className="row" style={{marginTop:8}}>{c.members.map((m)=>{ const cur = items.find((x)=>x.id===m.id); return (
+            <button key={m.id} className={"btn " + (cur?.accepted?"ok":"")} onClick={()=>toggleAccept(m.id)}>{m.user}: {cur?.accepted?"Accepted ✓":"Accept Swap"}</button>
+          ); })}</div>
+        </div>);
+      })}</div>
+    <div className="card"><h3>All Listings</h3>{items.map((x)=><div key={x.id} className="item between"><div><strong>{x.user}</strong> offers <em>{x.offers}</em> · wants <em>{x.wants}</em> <span className="pill">{x.status.toUpperCase()}</span></div></div>)}</div>
     <footer className="footer"><span>SwapCircle · SHORE 5th Edition</span><a href={GITHUB_URL} target="_blank" rel="noreferrer">{GITHUB_URL}</a></footer>
   </div>);
 }
